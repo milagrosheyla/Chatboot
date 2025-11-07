@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>InnovVentas - E-commerce Chatbot</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .demo-container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 40px;
+            max-width: 1200px;
+            width: 100%;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+
+        .demo-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .demo-header h1 {
+            color: #667eea;
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+
+        .demo-header p {
+            color: #666;
+            font-size: 1.1rem;
+        }
+
+        .metrics-panel {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .metric-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 15px;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .metric-card h3 {
+            font-size: 2rem;
+            margin-bottom: 5px;
+        }
+
+        .metric-card p {
+            font-size: 0.85rem;
+            opacity: 0.9;
+        }
+
+        .chatbot-container {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            z-index: 1000;
+        }
+
+        .chatbot-button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 50px;
+            padding: 15px 25px;
+            font-size: 1rem;
+            cursor: pointer;
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: all 0.3s ease;
+        }
+
+        .chatbot-button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 40px rgba(102, 126, 234, 0.5);
+        }
+
+        .chatbot-window {
+            display: none;
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            width: 420px;
+            height: 650px;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .chatbot-window.active {
+            display: flex;
+        }
+
+        .chatbot-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .chatbot-header-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .chatbot-avatar {
+            width: 50px;
+            height: 50px;
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+        }
+
+        .close-btn {
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            color: white;
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 1.2rem;
+            transition: background 0.3s;
+        }
+
+        .close-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .chatbot-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            background: linear-gradient(to bottom, #f8f9fa, #ffffff);
+        }
+
+        .message {
+            margin-bottom: 15px;
+            display: flex;
+            gap: 10px;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message.user {
+            flex-direction: row-reverse;
+        }
+
+        .message-avatar {
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .message.bot .message-avatar {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .message.user .message-avatar {
+            background: #667eea;
+            color: white;
+        }
+
+        .message-content {
+            max-width: 75%;
+            padding: 12px 18px;
+            border-radius: 18px;
+            line-height: 1.5;
+            font-size: 0.95rem;
+            white-space: pre-line;
+        }
+
+        .message.bot .message-content {
+            background: white;
+            color: #333;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            border-top-left-radius: 5px;
+        }
+
+        .message.user .message-content {
+            background: #667eea;
+            color: white;
+            border-top-right-radius: 5px;
+        }
+
+        .options-container {
+            margin-top: 15px;
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .option-label {
+            font-size: 0.85rem;
+            color: #888;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+
+        .option-button {
+            width: 100%;
+            padding: 15px;
+            margin-bottom: 10px;
+            border: 2px solid #e0e0e0;
+            background: white;
+            border-radius: 15px;
+            cursor: pointer;
+            text-align: left;
+            transition: all 0.3s ease;
+            font-size: 0.95rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .option-button:hover {
+            border-color: #667eea;
+            background: #6a7de7ff;
+            transform: translateX(5px);
+        }
+
+        .category-button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+        }
+
+        .category-button:hover {
+            transform: scale(1.02);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .back-button {
+            background: transparent;
+            border: none;
+            color: #667eea;
+            cursor: pointer;
+            padding: 8px 12px;
+            margin-bottom: 15px;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .back-button:hover {
+            text-decoration: underline;
+        }
+
+        .end-conversation-btn {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%);
+            color: white;
+            border: none;
+            padding: 12px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            margin-top: 10px;
+            width: 100%;
+            transition: all 0.3s;
+        }
+
+        .end-conversation-btn:hover {
+            transform: scale(1.02);
+            box-shadow: 0 5px 15px rgba(255, 107, 107, 0.3);
+        }
+
+        .stock-input-container {
+            background: white;
+            padding: 15px;
+            border-radius: 15px;
+            margin-top: 15px;
+            border: 2px solid #e0e0e0;
+        }
+
+        .stock-input-container label {
+            display: block;
+            font-size: 0.9rem;
+            color: #666;
+            margin-bottom: 8px;
+        }
+
+        .stock-input-group {
+            display: flex;
+            gap: 8px;
+        }
+
+        .stock-input-group input {
+            flex: 1;
+            padding: 10px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 0.9rem;
+            outline: none;
+        }
+
+        .stock-input-group input:focus {
+            border-color: #667eea;
+        }
+
+        .stock-check-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            white-space: nowrap;
+        }
+
+        .stock-check-btn:hover {
+            opacity: 0.9;
+        }
+
+        .chatbot-input {
+            padding: 20px;
+            background: white;
+            border-top: 1px solid #e0e0e0;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        .input-group input {
+            flex: 1;
+            padding: 12px 20px;
+            border: 2px solid #e0e0e0;
+            border-radius: 25px;
+            font-size: 0.95rem;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        .input-group input:focus {
+            border-color: #667eea;
+        }
+
+        .send-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 1.2rem;
+        }
+
+        .send-btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .powered-by {
+            text-align: center;
+            font-size: 0.75rem;
+            color: #999;
+            margin-top: 10px;
+        }
+
+        @media (max-width: 768px) {
+            .chatbot-window {
+                width: 100%;
+                height: 100%;
+                bottom: 0;
+                right: 0;
+                border-radius: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="demo-container">
+        <div class="demo-header">
+            <h1>🚀 InnovVentas E-commerce</h1>
+            <p>Solución de Chatbot Inteligente para Mejorar la Experiencia del Cliente</p>
+        </div>
+
+        <div class="metrics-panel">
+            <div class="metric-card">
+                <h3 id="total-conversations">0</h3>
+                <p>Conversaciones Iniciadas</p>
+            </div>
+            <div class="metric-card">
+                <h3 id="total-messages">0</h3>
+                <p>Mensajes Totales</p>
+            </div>
+            <div class="metric-card">
+                <h3 id="conversations-completed">0</h3>
+                <p>Conversaciones Finalizadas</p>
+            </div>
+            <div class="metric-card">
+                <h3 id="stock-queries">0</h3>
+                <p>Consultas de Stock</p>
+            </div>
+            <div class="metric-card">
+                <h3 id="most-popular">-</h3>
+                <p>Categoría Más Popular</p>
+            </div>
+        </div>
+
+        <div style="text-align: center; padding: 40px; background: white; border-radius: 15px;">
+            <h2 style="color: #667eea; margin-bottom: 20px;">👉 Haz clic en el botón del chatbot en la esquina inferior derecha</h2>
+            <p style="color: #666; font-size: 1.1rem;">Experimenta nuestro asistente virtual diseñado para resolver tus dudas sobre productos, pagos, envíos y soporte técnico.</p>
+        </div>
+    </div>
+
+    <div class="chatbot-container">
+        <button class="chatbot-button" id="chatbot-toggle">
+            <span>💬</span>
+            <span>¿Necesitas ayuda?</span>
+        </button>
+
+        <div class="chatbot-window" id="chatbot-window">
+            <div class="chatbot-header">
+                <div class="chatbot-header-info">
+                    <div class="chatbot-avatar">🤖</div>
+                    <div>
+                        <h3>InnovVentas</h3>
+                        <p style="font-size: 0.85rem; opacity: 0.9;">Asistente Virtual</p>
+                    </div>
+                </div>
+                <button class="close-btn" id="close-chatbot">×</button>
+            </div>
+
+            <div class="chatbot-messages" id="messages"></div>
+
+            <div class="chatbot-input">
+                <div class="input-group">
+                    <input type="text" id="user-input" placeholder="Escribe tu mensaje...">
+                    <button class="send-btn" id="send-btn">➤</button>
+                </div>
+                <div class="powered-by">Powered by InnovVentas AI</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const chatbotToggle = document.getElementById('chatbot-toggle');
+        const chatbotWindow = document.getElementById('chatbot-window');
+        const closeChatbot = document.getElementById('close-chatbot');
+        const messagesContainer = document.getElementById('messages');
+        const userInput = document.getElementById('user-input');
+        const sendBtn = document.getElementById('send-btn');
+
+        let currentCategory = null;
+        let conversationStarted = false;
+        let waitingForStockInput = false;
+
+        chatbotToggle.addEventListener('click', () => {
+            chatbotWindow.classList.add('active');
+            chatbotToggle.style.display = 'none';
+            if (!conversationStarted) {
+                startConversation();
+            }
+        });
+
+        closeChatbot.addEventListener('click', () => {
+            chatbotWindow.classList.remove('active');
+            chatbotToggle.style.display = 'flex';
+        });
+
+        async function startConversation() {
+            await fetch('/api/start_conversation', { method: 'POST' });
+            conversationStarted = true;
+            setTimeout(() => {
+                addBotMessage('¡Hola! 👋 Bienvenido a InnovVentas. Soy tu asistente virtual y estoy aquí para ayudarte. ¿En qué puedo asistirte hoy?');
+                showCategories();
+            }, 500);
+            updateMetrics();
+        }
+
+        function addBotMessage(text) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'message bot';
+            messageDiv.innerHTML = `
+                <div class="message-avatar">🤖</div>
+                <div class="message-content">${text}</div>
+            `;
+            messagesContainer.appendChild(messageDiv);
+            scrollToBottom();
+        }
+
+        function addUserMessage(text) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'message user';
+            messageDiv.innerHTML = `
+                <div class="message-avatar">👤</div>
+                <div class="message-content">${text}</div>
+            `;
+            messagesContainer.appendChild(messageDiv);
+            scrollToBottom();
+        }
+
+        async function showCategories() {
+            waitingForStockInput = false;
+            const response = await fetch('/api/categories');
+            const categories = await response.json();
+            
+            const optionsDiv = document.createElement('div');
+            optionsDiv.className = 'options-container';
+            optionsDiv.innerHTML = '<div class="option-label">Selecciona una categoría:</div>';
+            
+            const categoryIcons = {
+                'productos': '📦',
+                'pagos': '💳',
+                'envios': '🚚',
+                'soporte': '🎧'
+            };
+
+            categories.forEach(cat => {
+                const btn = document.createElement('button');
+                btn.className = 'option-button category-button';
+                btn.innerHTML = `
+                    <span>${categoryIcons[cat.id]} ${cat.title}</span>
+                    <span>→</span>
+                `;
+                btn.onclick = () => selectCategory(cat.id, cat.title);
+                optionsDiv.appendChild(btn);
+            });
+
+            const endBtn = document.createElement('button');
+            endBtn.className = 'end-conversation-btn';
+            endBtn.innerHTML = '✓ Terminar conversación';
+            endBtn.onclick = endConversation;
+            optionsDiv.appendChild(endBtn);
+            
+            messagesContainer.appendChild(optionsDiv);
+            scrollToBottom();
+        }
+
+        function showYesNoPrompt() {
+            waitingForStockInput = false;
+
+            const oldOptions = document.querySelectorAll('.options-container');
+            oldOptions.forEach(opt => opt.remove());
+
+            const optionsDiv = document.createElement('div');
+            optionsDiv.className = 'options-container';
+
+            const label = document.createElement('div');
+            label.className = 'option-label';
+            label.textContent = '¿Hay algo más en lo que pueda ayudarte?';
+            optionsDiv.appendChild(label);
+
+            const yesBtn = document.createElement('button');
+            yesBtn.className = 'option-button category-button';
+            yesBtn.textContent = 'Sí';
+            yesBtn.onclick = async () => {
+                addUserMessage('Sí');
+                optionsDiv.remove();
+                setTimeout(() => {
+                    addBotMessage('¡Perfecto! Volviendo a las categorías...');
+                    showCategories();
+                }, 500);
+            };
+
+            const noBtn = document.createElement('button');
+            noBtn.className = 'option-button';
+            noBtn.textContent = 'No';
+            noBtn.onclick = () => {
+                addUserMessage('No');
+                optionsDiv.remove();
+                endConversation();
+            };
+
+            optionsDiv.appendChild(yesBtn);
+            optionsDiv.appendChild(noBtn);
+
+            messagesContainer.appendChild(optionsDiv);
+            scrollToBottom();
+        }
+
+        async function selectCategory(categoryId, categoryTitle) {
+            currentCategory = categoryId;
+            addUserMessage(categoryTitle);
+            
+            const oldOptions = document.querySelectorAll('.options-container');
+            oldOptions.forEach(opt => opt.remove());
+            
+            setTimeout(async () => {
+                addBotMessage(`Perfecto, aquí están las preguntas frecuentes sobre ${categoryTitle}:`);
+                const response = await fetch(`/api/questions/${categoryId}`);
+                const questions = await response.json();
+                showQuestions(questions);
+                updateMetrics();
+            }, 500);
+        }
+
+        function showQuestions(questions) {
+            const optionsDiv = document.createElement('div');
+            optionsDiv.className = 'options-container';
+            
+            const backBtn = document.createElement('button');
+            backBtn.className = 'back-button';
+            backBtn.innerHTML = '← Volver a categorías';
+            backBtn.onclick = () => {
+                currentCategory = null;
+                addBotMessage('¿Sobre qué tema te gustaría saber más?');
+                const oldOptions = document.querySelectorAll('.options-container');
+                oldOptions.forEach(opt => opt.remove());
+                showCategories();
+            };
+            optionsDiv.appendChild(backBtn);
+            
+            questions.forEach((q, index) => {
+                const btn = document.createElement('button');
+                btn.className = 'option-button';
+                btn.textContent = q.q;
+                btn.onclick = () => selectQuestion(index, q);
+                optionsDiv.appendChild(btn);
+            });
+            
+            messagesContainer.appendChild(optionsDiv);
+            scrollToBottom();
+        }
+
+        async function selectQuestion(index, question) {
+            addUserMessage(question.q);
+            
+            const oldOptions = document.querySelectorAll('.options-container');
+            oldOptions.forEach(opt => opt.remove());
+            
+            const response = await fetch('/api/answer', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    category: currentCategory,
+                    question_index: index
+                })
+            });
+            
+            const data = await response.json();
+            
+            if (data.type === 'special' && data.answer === 'stock_query') {
+                setTimeout(() => {
+                    addBotMessage('¡Perfecto! Te ayudaré a consultar el stock de un producto específico.');
+                    showStockInput();
+                }, 500);
+            } else {
+                setTimeout(() => {
+                    addBotMessage(data.answer);
+                    setTimeout(() => {
+                        addBotMessage('¿Hay algo más en lo que pueda ayudarte?');
+                        showYesNoPrompt();
+                    }, 1000);
+                    updateMetrics();
+                }, 800);
+            }
+        }
+
+        function showStockInput() {
+            waitingForStockInput = true;
+            const optionsDiv = document.createElement('div');
+            optionsDiv.className = 'options-container';
+            
+            const stockInputContainer = document.createElement('div');
+            stockInputContainer.className = 'stock-input-container';
+            stockInputContainer.innerHTML = `
+                <label>Escribe el producto que buscas:</label>
+                <div class="stock-input-group">
+                    <input type="text" id="stock-product-input" placeholder="Ej: laptop, iPhone, auriculares...">
+                    <button class="stock-check-btn" id="check-stock-btn">Consultar</button>
+                </div>
+            `;
+            optionsDiv.appendChild(stockInputContainer);
+            
+            const backBtn = document.createElement('button');
+            backBtn.className = 'back-button';
+            backBtn.innerHTML = '← Volver a preguntas';
+            backBtn.style.marginTop = '15px';
+            backBtn.onclick = () => {
+                waitingForStockInput = false;
+                const oldOptions = document.querySelectorAll('.options-container');
+                oldOptions.forEach(opt => opt.remove());
+                selectCategory(currentCategory, 'Productos y Especificaciones');
+            };
+            optionsDiv.appendChild(backBtn);
+            
+            messagesContainer.appendChild(optionsDiv);
+            scrollToBottom();
+            
+            setTimeout(() => {
+                const stockInput = document.getElementById('stock-product-input');
+                const checkBtn = document.getElementById('check-stock-btn');
+                
+                checkBtn.addEventListener('click', () => checkStock(stockInput.value));
+                stockInput.addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') checkStock(stockInput.value);
+                });
+                stockInput.focus();
+            }, 100);
+        }
+
+        async function checkStock(product) {
+            if (!product.trim()) return;
+            
+            addUserMessage(`Consultar stock: ${product}`);
+            waitingForStockInput = false;
+            
+            const oldOptions = document.querySelectorAll('.options-container');
+            oldOptions.forEach(opt => opt.remove());
+            
+            const response = await fetch('/api/check_stock', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ product })
+            });
+            
+            const data = await response.json();
+            
+            setTimeout(() => {
+                addBotMessage(data.answer);
+                setTimeout(() => {
+                    addBotMessage('¿Deseas consultar otro producto o necesitas ayuda con algo más?');
+                    showYesNoPrompt();
+                }, 1500);
+                updateMetrics();
+            }, 800);
+        }
+
+        async function endConversation() {
+            const oldOptions = document.querySelectorAll('.options-container');
+            oldOptions.forEach(opt => opt.remove());
+            
+            const response = await fetch('/api/end_conversation', { method: 'POST' });
+            const data = await response.json();
+            
+            addBotMessage(data.message);
+            addBotMessage('Si necesitas más ayuda en el futuro, estaré aquí para ti. ¡Que tengas un excelente día! 😊');
+            
+            updateMetrics();
+            
+            setTimeout(() => {
+                messagesContainer.innerHTML = '';
+                conversationStarted = false;
+                chatbotWindow.classList.remove('active');
+                chatbotToggle.style.display = 'flex';
+            }, 3000);
+        }
+
+        sendBtn.addEventListener('click', sendMessage);
+        userInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') sendMessage();
+        });
+
+        async function sendMessage() {
+            const message = userInput.value.trim();
+            if (!message) return;
+            
+            if (waitingForStockInput) {
+                checkStock(message);
+                userInput.value = '';
+                return;
+            }
+            
+            addUserMessage(message);
+            userInput.value = '';
+            
+            const oldOptions = document.querySelectorAll('.options-container');
+            oldOptions.forEach(opt => opt.remove());
+            
+            const response = await fetch('/api/custom_message', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ message })
+            });
+            
+            const data = await response.json();
+            
+            setTimeout(() => {
+                addBotMessage(data.answer);
+                setTimeout(() => {
+                    addBotMessage('¿Hay algo más en lo que pueda ayudarte?');
+                    showYesNoPrompt();
+                }, 1000);
+                updateMetrics();
+            }, 1000);
+        }
+
+        async function updateMetrics() {
+            const response = await fetch('/api/metrics');
+            const metrics = await response.json();
+            
+            document.getElementById('total-conversations').textContent = metrics.total_conversations;
+            document.getElementById('total-messages').textContent = metrics.total_messages;
+            document.getElementById('conversations-completed').textContent = metrics.conversations_completed;
+            document.getElementById('stock-queries').textContent = metrics.stock_queries;
+            
+            const categories = metrics.category_interactions;
+            let maxCategory = '-';
+            let maxCount = 0;
+            
+            for (const [key, value] of Object.entries(categories)) {
+                if (value > maxCount) {
+                    maxCount = value;
+                    maxCategory = key.charAt(0).toUpperCase() + key.slice(1);
+                }
+            }
+            
+            document.getElementById('most-popular').textContent = maxCategory;
+        }
+
+        function scrollToBottom() {
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
+
+        setInterval(updateMetrics, 5000);
+    </script>
+</body>
+</html>
